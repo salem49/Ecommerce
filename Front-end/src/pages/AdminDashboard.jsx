@@ -11,7 +11,7 @@ export default function AdminDashboard() {
   // Modal state
   const [showProductModal, setShowProductModal]     = useState(false);
   const [showCategoryModal, setShowCategoryModal]   = useState(false);
-  const [productForm, setProductForm] = useState({ name: '', price: '', categoryId: '', supplierId: '' });
+  const [productForm, setProductForm] = useState({ name: '', price: '', categoryId: '', supplierId: '', imageFile: null });
   const [categoryForm, setCategoryForm] = useState({ name: '' });
 
   function showAlert(msg, type = 'success') {
@@ -44,8 +44,23 @@ export default function AdminDashboard() {
       const res = await api.post(`/products/${productForm.categoryId}`, body);
       console.log('✅ Produit créé:', res.data);
       const cat = categories.find(c => c.id === parseInt(productForm.categoryId));
-      setProducts(prev => [...prev, { ...res.data, category: cat }]);
-      setProductForm({ name: '', price: '', categoryId: '', supplierId: '' });
+      let finalProduct = { ...res.data, category: cat };
+
+      // Si une image a été sélectionnée, on l'uploade
+      if (productForm.imageFile) {
+          const formData = new FormData();
+          formData.append('file', productForm.imageFile);
+          await api.post(`/api/upload/product/${res.data.id}`, formData, {
+              headers: { 'Content-Type': 'multipart/form-data' }
+          });
+          // L'image a été uploadée, on met à jour localement ou on refetch
+          finalProduct.imageUrl = `http://localhost:8080/uploads/${res.data.id}`; // Approximatif, on recharge tous les produits pour être sûr
+          api.get('/products').then(p => setProducts(p.data));
+      } else {
+          setProducts(prev => [...prev, finalProduct]);
+      }
+
+      setProductForm({ name: '', price: '', categoryId: '', supplierId: '', imageFile: null });
       setShowProductModal(false);
       showAlert(`Produit "${res.data.name}" ajouté avec succès !`);
     } catch (error) {
@@ -143,7 +158,10 @@ export default function AdminDashboard() {
               {products.map(p => (
                 <tr key={p.id}>
                   <td style={{ color: 'var(--text-muted)' }}>{p.id}</td>
-                  <td style={{ fontWeight: 600 }}>{p.name}</td>
+                  <td style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {p.imageUrl ? <img src={p.imageUrl} alt={p.name} style={{width: 32, height: 32, borderRadius: 4, objectFit: 'cover'}} /> : <span style={{width: 32, height: 32, background: '#eee', borderRadius: 4, display: 'inline-block'}}></span>}
+                    {p.name}
+                  </td>
                   <td><span className="badge badge-green">{Number(p.price).toFixed(2)} €</span></td>
                   <td>{p.category ? <span className="badge badge-blue">{p.category.name}</span> : '—'}</td>
                   <td style={{ color: 'var(--text-muted)' }}>{p.supplier?.name || '—'}</td>
@@ -216,7 +234,12 @@ export default function AdminDashboard() {
                   </select>
                 </div>
               </div>
-              <div className="modal-actions">
+              <div className="form-group" style={{ marginTop: '12px' }}>
+                <label>Image du produit</label>
+                <input type="file" className="input" accept="image/*"
+                  onChange={e => setProductForm(f => ({ ...f, imageFile: e.target.files[0] }))} />
+              </div>
+              <div className="modal-actions" style={{ marginTop: '16px' }}>
                 <button type="button" className="btn btn-ghost" onClick={() => setShowProductModal(false)}>Annuler</button>
                 <button type="submit" className="btn">Créer le produit</button>
               </div>

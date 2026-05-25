@@ -24,9 +24,15 @@ export default function SuperAdminDashboard() {
   }
 
   useEffect(() => {
-    api.get('/users')
+    api.get('/api/superadmin/users')
       .then(res => setUsers(res.data))
-      .catch(() => showAlert('Impossible de charger les utilisateurs.', 'error'))
+      .catch((err) => {
+          if(err.response?.status === 403) {
+              showAlert('Accès refusé. Vous devez être Super Admin.', 'error');
+          } else {
+              showAlert('Impossible de charger les utilisateurs.', 'error');
+          }
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -140,11 +146,18 @@ export default function SuperAdminDashboard() {
                       <button
                         className="btn btn-sm"
                         disabled={!editingRole[u.id] || editingRole[u.id] === u.role}
-                        onClick={() => {
+                        onClick={async () => {
                           const newRole = editingRole[u.id];
-                          setUsers(prev => prev.map(user => user.id === u.id ? { ...user, role: newRole } : user));
-                          setEditingRole(prev => { const n = { ...prev }; delete n[u.id]; return n; });
-                          showAlert(`Rôle de ${u.username} mis à jour : ${newRole}`);
+                          try {
+                            await api.put(`/api/superadmin/users/${u.id}/role`, `"${newRole}"`, {
+                                headers: { 'Content-Type': 'application/json' }
+                            });
+                            setUsers(prev => prev.map(user => user.id === u.id ? { ...user, role: newRole } : user));
+                            setEditingRole(prev => { const n = { ...prev }; delete n[u.id]; return n; });
+                            showAlert(`Rôle de ${u.username} mis à jour : ${newRole}`);
+                          } catch (err) {
+                            showAlert('Erreur lors de la mise à jour du rôle.', 'error');
+                          }
                         }}
                       >
                         ✓ Appliquer

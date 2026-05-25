@@ -37,7 +37,7 @@ export default function ClientDashboard() {
   const emojis = ['👟', '👗', '📱', '💻', '🎧', '🕶️', '⌚', '🧳'];
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '24px', alignItems: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '32px', alignItems: 'start' }}>
       {/* Products */}
       <div>
         {alert && <div className={`alert alert-${alert.type}`}>✅ {alert.msg}</div>}
@@ -63,7 +63,9 @@ export default function ClientDashboard() {
           <div className="products-grid">
             {products.map((p, i) => (
               <div className="product-card" key={p.id}>
-                <div className="product-img">{emojis[i % emojis.length]}</div>
+                <div className="product-img">
+                  {p.imageUrl ? <img src={p.imageUrl} alt={p.name} style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : emojis[i % emojis.length]}
+                </div>
                 <div className="product-body">
                   <div className="product-name">{p.name}</div>
                   <div className="product-cat">
@@ -118,7 +120,19 @@ export default function ClientDashboard() {
               <span style={{ color: 'var(--accent)' }}>{total.toFixed(2)} €</span>
             </div>
             <button className="btn" style={{ width: '100%', marginTop: '16px', justifyContent: 'center' }}
-              onClick={() => { setCart([]); showAlert('Commande passée avec succès ! 🎉'); }}>
+              onClick={async () => { 
+                try {
+                  await api.post('/api/cart/checkout', { totalAmount: total });
+                  setCart([]); 
+                  showAlert('Commande passée avec succès ! Email de confirmation envoyé. 🎉'); 
+                } catch (err) {
+                  if (err.response?.status === 401 || err.response?.status === 403) {
+                    showAlert('Veuillez vous connecter pour valider votre commande.', 'error');
+                  } else {
+                    showAlert('Erreur lors de la validation.', 'error');
+                  }
+                }
+              }}>
               ✅ Valider la commande
             </button>
           </>

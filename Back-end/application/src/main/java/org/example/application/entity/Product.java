@@ -15,6 +15,7 @@ public class Product {
 
     private String name;
     private double price;
+    private String imageUrl;
 
     @ManyToOne
     @JoinColumn(name = "category_id")
